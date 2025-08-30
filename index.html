@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Typing Test with Timer and Live Feedback</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background: #f9f9f9;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    #text-to-type {
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 20px;
+      line-height: 1.6;
+      user-select: none;
+      min-height: 120px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      margin-bottom: 20px;
+    }
+    #text-to-type .correct {
+      color: green;
+    }
+    #text-to-type .incorrect {
+      color: red;
+      text-decoration: underline;
+    }
+    #input-area {
+      width: 100%;
+      height: 120px;
+      font-size: 20px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      resize: none;
+      box-sizing: border-box;
+      outline: none;
+    }
+    #stats {
+      margin-top: 20px;
+      font-size: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #timer {
+      font-weight: bold;
+      font-size: 22px;
+    }
+    #wpm {
+      font-weight: bold;
+      font-size: 22px;
+    }
+    #reset-btn {
+      margin-top: 20px;
+      padding: 10px 25px;
+      font-size: 18px;
+      border: none;
+      background: #007bff;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      display: block;
+      width: 100%;
+      max-width: 200px;
+      margin-left: auto;
+      margin-right: auto;
+      transition: background-color 0.3s ease;
+    }
+    #reset-btn:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <h1>Typing Test</h1>
+  <div id="text-to-type"></div>
+  <textarea id="input-area" placeholder="Start typing here..." autofocus></textarea>
+  <div id="stats">
+    <div>Time Left: <span id="timer">60</span>s</div>
+    <div>WPM: <span id="wpm">0</span></div>
+  </div>
+  <button id="reset-btn">Reset Test</button>
+
+  <script>
+    const text = `Deva-Raaja-Sevyamaana-Paavana-Angghri-Pankajam
+Vyaala-Yajnya-Suutram-Indu-Shekharam Krpaakaram |
+Naarada-[A]adi-Yogi-Vrnda-Vanditam Digambaram
+Kaashikaa-Pura-Adhinaatha-Kaalabhairavam Bhaje ||1||
+
+Bhaanu-Kotti-Bhaasvaram Bhavaabdhi-Taarakam Param
+Niila-Kannttham-Iipsita-Artha-Daayakam Trilocanam |
+Kaala-Kaalam-Ambuja-Akssam-Akssa-Shuulam-Akssaram
+Kaashikaa-Pura-Adhinaatha-Kaalabhairavam Bhaje ||2||`;
+    const textToTypeDiv = document.getElementById('text-to-type');
+    const inputArea = document.getElementById('input-area');
+    const timerSpan = document.getElementById('timer');
+    const wpmSpan = document.getElementById('wpm');
+    const resetBtn = document.getElementById('reset-btn');
+
+    let timer = 60;
+    let interval = null;
+    let started = false;
+    let startTime = null;
+
+    // Initialize displayed text with each character in a span
+    function renderText() {
+      textToTypeDiv.innerHTML = '';
+      for (let char of text) {
+        const span = document.createElement('span');
+        span.textContent = char;
+        textToTypeDiv.appendChild(span);
+      }
+    }
+
+    // Update the coloring of each character based on user input
+    function updateTextColors() {
+      const input = inputArea.value;
+      const spans = textToTypeDiv.querySelectorAll('span');
+
+      for (let i = 0; i < spans.length; i++) {
+        const char = input[i];
+        if (char == null) {
+          spans[i].className = '';
+        } else if (char === spans[i].textContent) {
+          spans[i].className = 'correct';
+        } else {
+          spans[i].className = 'incorrect';
+        }
+      }
+    }
+
+    // Calculate WPM based on correct characters typed and elapsed time
+    function calculateWPM() {
+      const input = inputArea.value;
+      const elapsedMinutes = (60 - timer) / 60;
+      if (elapsedMinutes === 0) return 0;
+
+      // Count correct characters
+      let correctChars = 0;
+      for (let i = 0; i < input.length; i++) {
+        if (input[i] === text[i]) {
+          correctChars++;
+        }
+      }
+      // Words = correct chars / 5 (standard)
+      const wordsTyped = correctChars / 5;
+      return Math.round(wordsTyped / elapsedMinutes);
+    }
+
+    // Start the countdown timer
+    function startTimer() {
+      interval = setInterval(() => {
+        timer--;
+        timerSpan.textContent = timer;
+        wpmSpan.textContent = calculateWPM();
+
+        if (timer <= 0) {
+          clearInterval(interval);
+          inputArea.disabled = true;
+          wpmSpan.textContent = calculateWPM();
+        }
+      }, 1000);
+    }
+
+    // Reset everything to initial state
+    function resetTest() {
+      clearInterval(interval);
+      timer = 60;
+      timerSpan.textContent = timer;
+      wpmSpan.textContent = '0';
+      inputArea.value = '';
+      inputArea.disabled = false;
+      started = false;
+      startTime = null;
+      renderText();
+      inputArea.focus();
+    }
+
+    // Event listeners
+    inputArea.addEventListener('input', () => {
+      if (!started) {
+        started = true;
+        startTimer();
+      }
+      updateTextColors();
+    });
+
+    resetBtn.addEventListener('click', resetTest);
+
+    // Initialize on page load
+    renderText();
+  </script>
+</body>
+</html>
